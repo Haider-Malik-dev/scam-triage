@@ -2,6 +2,7 @@ import json
 import os
 import subprocess
 import sys
+from functools import partial
 
 import pytest
 from typer.testing import CliRunner
@@ -90,6 +91,26 @@ def test_evaluate_before_download_says_what_to_run(tmp_path):
     result = runner.invoke(app, ["evaluate", "--data", str(tmp_path / "none.csv")])
     assert result.exit_code == 2
     assert "scamtriage download" in result.output
+
+
+@pytest.mark.parametrize("command", ["campaigns", "train --data"])
+def test_an_empty_file_is_named(command, tmp_path):
+    path = tmp_path / "empty.csv"
+    path.write_bytes(b"")
+    result = runner.invoke(app, [*command.split(), str(path)])
+    assert result.exit_code == 2
+    assert result.stderr.startswith(f"{path}: ")
+
+
+@pytest.mark.parametrize("source", ["missing.csv", "changed.csv"])
+def test_a_failed_download_is_reported_and_leaves_no_file(source, tmp_path, monkeypatch):
+    (tmp_path / "changed.csv").write_text("not the dataset", encoding="utf-8")
+    url = (tmp_path / source).as_uri()
+    monkeypatch.setattr(data, "download", partial(data.download, url=url))
+    result = runner.invoke(app, ["download", "--data", str(tmp_path / "out" / "reports.csv")])
+    assert result.exit_code == 2
+    assert "download failed: " in result.stderr
+    assert not list((tmp_path / "out").iterdir())
 
 
 def test_a_changed_download_is_refused(tmp_path):

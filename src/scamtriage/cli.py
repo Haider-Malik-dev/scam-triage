@@ -36,8 +36,21 @@ def _load(path: Path) -> pd.DataFrame:
         raise _fail(f"{path} not found. Run `scamtriage download` first.")
     try:
         return data.load(path)
-    except data.DataError as error:
-        raise _fail(str(error)) from error
+    except ValueError as error:  # DataError, and what pandas raises for a file it cannot parse
+        raise _fail(f"{path}: {error}") from error
+
+
+def _messages(path: Path, column: str) -> pd.DataFrame:
+    """A CSV of someone's own reports, with every cell as text."""
+    if not path.exists():
+        raise _fail(f"{path} not found")
+    try:
+        frame = pd.read_csv(path, dtype=str, keep_default_na=False, encoding_errors="replace")
+    except ValueError as error:
+        raise _fail(f"{path}: {error}") from error
+    if column not in frame:
+        raise _fail(f"no column {column!r}; the file has {', '.join(frame.columns)}")
+    return frame
 
 
 @app.callback()
@@ -51,7 +64,10 @@ def _utf8_pipes() -> None:
 @app.command()
 def download(dest: DataPath = DEFAULT_DATA) -> None:
     """Fetch the labelled reports (9.5 MB) and verify the checksum."""
-    typer.echo(f"saved {data.download(dest)}")
+    try:
+        typer.echo(f"saved {data.download(dest)}")
+    except (OSError, data.DataError) as error:  # OSError covers a lost or refused connection
+        raise _fail(f"download failed: {error}") from error
 
 
 @app.command()
@@ -125,11 +141,7 @@ def campaigns(
     out: Annotated[Path | None, typer.Option(help="Write every campaign to this CSV")] = None,
 ) -> None:
     """Group reports that are versions of one message, largest group first."""
-    if not reports.exists():
-        raise _fail(f"{reports} not found")
-    frame = pd.read_csv(reports, dtype=str, keep_default_na=False, encoding_errors="replace")
-    if column not in frame:
-        raise _fail(f"no column {column!r}; the file has {', '.join(frame.columns)}")
+    frame = _messages(reports, column)
     texts = frame.loc[frame[column].map(skeleton) != "", column]
     table = summarise(texts, similar)
     for row in table.head(top).itertuples():
