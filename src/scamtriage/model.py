@@ -111,13 +111,12 @@ class Triage:
     def predict_tactics(self, texts: Sequence[str]) -> np.ndarray:
         return self.tactics_.predict(self.features_.transform(texts)).astype(bool)
 
-    def _reasons(self, text: str, kind: str, most: int = 4) -> list[str]:
-        """Words and word pairs that pushed the message towards its type, strongest first."""
-        words = self.features_.named_transformers["words"]
-        row = words.transform([text])
-        row_of_type = list(self.type_.classes_).index(kind)
-        weights = self.type_.coef_[row_of_type][: len(words.vocabulary_)]
-        names = words.get_feature_names_out()
+    def _reasons(self, row, kind: str, names: np.ndarray, most: int = 4) -> list[str]:
+        """Words and word pairs that pushed the message towards its type, strongest first.
+
+        `row` holds the word features of the message and `names` the word behind each of them.
+        """
+        weights = self.type_.coef_[list(self.type_.classes_).index(kind)]
         scored = sorted(
             (
                 (value * weights[i], names[i])
@@ -136,25 +135,38 @@ class Triage:
         return chosen
 
     def explain(self, message: str) -> Verdict:
-        text = clean(message)
-        words = self.features_.named_transformers["words"]
-        # A link or a phone number is not a word, so it cannot make a message look familiar.
-        tokens = [
-            w for w in words.build_tokenizer()(text) if not w.isdigit() and w not in PLACEHOLDERS
-        ]
-        if not tokens:
+        verdict = self.explain_all([message])[0]
+        if verdict is None:
             raise DataError("the message has no words to read")
-        known = sum(token in words.vocabulary_ for token in tokens) / len(tokens)
-        chances = self.predict_proba([text]).iloc[0]
-        kind = str(chances.idxmax())
-        flags = self.predict_tactics([text])[0]
-        return Verdict(
-            type=kind,
-            probability=float(chances.max()),
-            tactics=[name for name, flag in zip(TACTICS, flags, strict=True) if flag],
-            because=self._reasons(text, kind),
-            unfamiliar=known < KNOWN_WORDS,
-        )
+        return verdict
+
+    def explain_all(self, messages: Sequence[str]) -> list[Verdict | None]:
+        """One verdict per message, in order, with None for a message that has no words."""
+        words = self.features_.named_transformers["words"]
+        tokenize, names = words.build_tokenizer(), words.get_feature_names_out()
+        verdicts: list[Verdict | None] = [None] * len(messages)
+        known: dict[int, float] = {}
+        texts = [clean(message) for message in messages]
+        for i, text in enumerate(texts):
+            # A link or a phone number is not a word, so it cannot make a message look familiar.
+            tokens = [w for w in tokenize(text) if not w.isdigit() and w not in PLACEHOLDERS]
+            if tokens:
+                known[i] = sum(token in words.vocabulary_ for token in tokens) / len(tokens)
+        if not known:
+            return verdicts
+        matrix = self.features_.transform([texts[i] for i in known]).tocsr()
+        chances = self.type_.predict_proba(matrix)
+        flags = self.tactics_.predict(matrix)
+        for row, (i, share) in enumerate(known.items()):
+            kind = str(self.type_.classes_[chances[row].argmax()])
+            verdicts[i] = Verdict(
+                type=kind,
+                probability=float(chances[row].max()),
+                tactics=[name for name, flag in zip(TACTICS, flags[row], strict=True) if flag],
+                because=self._reasons(matrix[[row], : len(names)], kind, names),
+                unfamiliar=share < KNOWN_WORDS,
+            )
+        return verdicts
 
 
 def tactic_matrix(tactics: Sequence[tuple]) -> np.ndarray:

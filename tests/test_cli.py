@@ -4,6 +4,7 @@ import subprocess
 import sys
 from functools import partial
 
+import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
@@ -60,6 +61,35 @@ def test_campaigns_with_an_emoji_can_be_redirected(tmp_path):
     done = _run_with_windows_pipes("campaigns", path)
     assert done.returncode == 0, done.stderr.decode()
     assert "Win \u20b95000 now \U0001f381" in done.stdout.decode("utf-8")
+
+
+def test_sort_adds_the_verdict_and_campaign_to_every_row(model, tmp_path):
+    texts = [
+        "Crown bank: your card is blocked, verify now at https://example.com/x",
+        "https://example.com/only-a-link",
+        "Ihr Paket konnte leider nicht zugestellt werden, bitte best\u00e4tigen",
+        "Crown bank: your card is blocked, verify now at https://example.org/y",
+    ]
+    rows = pd.DataFrame({"ref": ["007", "", "NA", "9"], "body": texts, "triage_type": "old"})
+    rows.to_csv(tmp_path / "in.csv", index=False)
+    out = tmp_path / "out.csv"
+    args = [str(tmp_path / "in.csv"), "--column", "body", "--out", str(out), "--model", str(model)]
+    result = runner.invoke(app, ["sort", *args])
+    assert result.exit_code == 0, result.output
+
+    made = pd.read_csv(out, dtype=str, keep_default_na=False)
+    pd.testing.assert_frame_equal(made[["ref", "body"]], rows[["ref", "body"]])
+    assert made["triage_sure"].tolist() == ["yes", "", "no", "yes"]
+    assert made["triage_campaign"].tolist() == ["0", "", "1", "0"]
+    assert "2 banking" in result.output
+    assert "1 not sure" in result.output
+    assert "1 without words" in result.output
+
+    single = runner.invoke(app, ["check", texts[0], "--json", "--model", str(model)])
+    verdict = json.loads(single.output)
+    assert made.loc[0, "triage_type"] == verdict["type"] == "banking"
+    assert made.loc[0, "triage_tactics"] == "; ".join(verdict["tactics"])
+    assert float(made.loc[0, "triage_probability"]) == round(verdict["probability"], 3)
 
 
 def test_campaigns_counts_reports(raw_csv, tmp_path):

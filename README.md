@@ -85,7 +85,22 @@ scamtriage train
 scamtriage check "Your parcel is on hold, pay the fee at ..."
 scamtriage check - < message.txt     # keeps the message out of the shell history
 scamtriage campaigns reports.csv --column text --out campaigns.csv
+scamtriage sort reports.csv --column text --out sorted.csv
 pytest                               # invented messages, no download
+```
+
+`sort` does what `check` does for every row of a file, for example the inbox where people forward
+suspicious texts. It keeps your columns and adds the type, its probability, whether the model is
+sure, the tactics and the campaign number that `campaigns` uses:
+
+```
+$ scamtriage sort inbox.csv --out sorted.csv
+     2 banking
+     1 hey mum/dad
+     1 delivery
+     1 not sure, for a person to read
+     1 without words
+saved sorted.csv
 ```
 
 Everything runs on your computer. No message is sent anywhere.

@@ -13,7 +13,7 @@ import typer
 
 from scamtriage import data
 from scamtriage.advice import TACTIC_MEANING, advice
-from scamtriage.campaigns import SIMILAR, summarise
+from scamtriage.campaigns import SIMILAR, assign, summarise
 from scamtriage.clean import skeleton
 from scamtriage.evaluate import evaluate as run_evaluation
 from scamtriage.evaluate import one_per_wording
@@ -130,6 +130,46 @@ def check(
     for name in verdict.tactics:
         typer.echo(f"Tactic: {name}, {TACTIC_MEANING[name]}")
     typer.echo("Next: " + advice(verdict.type))
+
+
+@app.command()
+def sort(
+    reports: Annotated[Path, typer.Argument(help="CSV with one reported message per row")],
+    out: Annotated[Path, typer.Option(help="The same rows with the five new columns")],
+    column: Annotated[str, typer.Option(help="Column that holds the message")] = "text",
+    model: Path = DEFAULT_MODEL,
+    similar: Annotated[float, typer.Option(min=0.1, max=1.0)] = SIMILAR,
+) -> None:
+    """Add the type, tactics and campaign to every message in a CSV file."""
+    if not model.exists():
+        raise _fail(f"{model} not found. Run `scamtriage train` first.")
+    frame = _messages(reports, column)
+    # joblib files run code when loaded. Only open models you trained yourself.
+    verdicts = joblib.load(model).explain_all(frame[column].tolist())
+    read = [v is not None for v in verdicts]
+    known = [v for v in verdicts if v is not None]
+    added = pd.DataFrame(
+        {
+            "triage_type": [v.type for v in known],
+            "triage_probability": [f"{v.probability:.3f}" for v in known],
+            "triage_sure": ["yes" if v.confident else "no" for v in known],
+            "triage_tactics": ["; ".join(v.tactics) for v in known],
+            # The same numbers as in the file that `campaigns --out` writes.
+            "triage_campaign": assign(frame.loc[read, column], similar).astype(str),
+        },
+        index=frame.index[read],
+    )
+    # Cells stay empty for a message without words.
+    frame = frame.drop(columns=added.columns, errors="ignore").join(added)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    frame.to_csv(out, index=False, lineterminator="\n")
+    sure = added.loc[added["triage_sure"] == "yes", "triage_type"]
+    for kind, count in sure.value_counts().items():
+        typer.echo(f"{count:>6} {kind}")
+    typer.echo(f"{len(added) - len(sure):>6} not sure, for a person to read")
+    if len(added) < len(frame):
+        typer.echo(f"{len(frame) - len(added):>6} without words")
+    typer.echo(f"saved {out}")
 
 
 @app.command()
