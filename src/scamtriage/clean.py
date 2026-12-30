@@ -8,6 +8,7 @@ import unicodedata
 # The dataset hides personal details behind tags such as <PHONE_NUMBER>. A message someone pastes
 # has the real number instead. Both must look alike to the model, or it would learn the tags.
 LINK, PHONE, EMAIL = " linktoken ", " phonetoken ", " emailtoken "
+PLACEHOLDERS = {LINK.strip(), PHONE.strip(), EMAIL.strip()}
 TAGS = {"URL": LINK, "PHONE_NUMBER": PHONE, "EMAIL_ADDRESS": EMAIL, "IP_ADDRESS": LINK}
 
 _TAG = re.compile(r"<([A-Z][A-Z_]+)>")

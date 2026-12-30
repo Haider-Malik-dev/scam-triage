@@ -12,7 +12,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.multiclass import OneVsRestClassifier
 from sklearn.pipeline import FeatureUnion
 
-from scamtriage.clean import clean
+from scamtriage.clean import PLACEHOLDERS, clean
 from scamtriage.data import TACTICS, DataError
 
 # Below this probability the type is shown as a guess to be checked by a person.
@@ -138,7 +138,10 @@ class Triage:
     def explain(self, message: str) -> Verdict:
         text = clean(message)
         words = self.features_.named_transformers["words"]
-        tokens = [w for w in words.build_tokenizer()(text) if not w.isdigit()]
+        # A link or a phone number is not a word, so it cannot make a message look familiar.
+        tokens = [
+            w for w in words.build_tokenizer()(text) if not w.isdigit() and w not in PLACEHOLDERS
+        ]
         if not tokens:
             raise DataError("the message has no words to read")
         known = sum(token in words.vocabulary_ for token in tokens) / len(tokens)

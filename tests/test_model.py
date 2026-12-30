@@ -31,7 +31,14 @@ def test_another_language_is_not_a_confident_answer(model):
     assert not verdict.confident
 
 
-@pytest.mark.parametrize("message", ["", "   ", "12345", "!!!"])
+def test_links_do_not_make_another_language_look_familiar(model):
+    verdict = model.explain("Paket: https://example.com/a oder https://example.com/b")
+    assert verdict.unfamiliar
+
+
+@pytest.mark.parametrize(
+    "message", ["", "   ", "12345", "!!!", "https://example.com/pay", "+44 7700 900123 <URL>"]
+)
 def test_a_message_without_words_is_refused(model, message):
     with pytest.raises(DataError, match="no words"):
         model.explain(message)
