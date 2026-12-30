@@ -69,6 +69,17 @@ def test_campaigns_counts_reports(raw_csv, tmp_path):
     assert out.exists()
 
 
+def test_reports_without_words_are_not_a_campaign(tmp_path):
+    path = tmp_path / "reports.csv"
+    links = [f"https://example.com/{i}" for i in range(4)]
+    path.write_text("\n".join(["text", *links, '""', "Your parcel is held"]), encoding="utf-8")
+    result = runner.invoke(app, ["campaigns", str(path)])
+    assert result.exit_code == 0, result.output
+    assert "1 reports, 1 wordings: Your parcel is held" in result.output
+    assert "1 campaigns in 1 reports" in result.output
+    assert "left out 5 reports without words" in result.output
+
+
 def test_campaigns_names_the_columns_when_one_is_missing(raw_csv):
     result = runner.invoke(app, ["campaigns", str(raw_csv), "--column", "body"])
     assert result.exit_code == 2

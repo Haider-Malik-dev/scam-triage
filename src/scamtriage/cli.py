@@ -14,6 +14,7 @@ import typer
 from scamtriage import data
 from scamtriage.advice import TACTIC_MEANING, advice
 from scamtriage.campaigns import SIMILAR, summarise
+from scamtriage.clean import skeleton
 from scamtriage.evaluate import evaluate as run_evaluation
 from scamtriage.evaluate import one_per_wording
 from scamtriage.model import Triage
@@ -129,11 +130,14 @@ def campaigns(
     frame = pd.read_csv(reports, dtype=str, keep_default_na=False, encoding_errors="replace")
     if column not in frame:
         raise _fail(f"no column {column!r}; the file has {', '.join(frame.columns)}")
-    table = summarise(frame[column], similar)
+    texts = frame.loc[frame[column].map(skeleton) != "", column]
+    table = summarise(texts, similar)
     for row in table.head(top).itertuples():
         example = " ".join(row.example.split())
         typer.echo(f"{row.reports:>6} reports, {row.wordings} wordings: {example[:100]}")
-    typer.echo(f"{len(table)} campaigns in {len(frame)} reports")
+    typer.echo(f"{len(table)} campaigns in {len(texts)} reports")
+    if len(texts) < len(frame):
+        typer.echo(f"left out {len(frame) - len(texts)} reports without words to compare")
     if out:
         out.parent.mkdir(parents=True, exist_ok=True)
         table.to_csv(out, index=False, lineterminator="\n")
