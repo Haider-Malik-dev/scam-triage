@@ -1,4 +1,7 @@
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from typer.testing import CliRunner
@@ -32,6 +35,30 @@ def test_check_reads_stdin_and_writes_json(model):
         app, ["check", "-", "--json", "--model", str(model)], input="Hi mum my phone broke"
     )
     assert json.loads(result.output)["type"] == "hey mum/dad"
+
+
+def _run_with_windows_pipes(*args, **kwargs):
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    command = [sys.executable, "-m", "scamtriage.cli", *map(str, args)]
+    return subprocess.run(command, capture_output=True, env=env, **kwargs)
+
+
+def test_a_saved_message_reads_the_same_as_a_pasted_one(model):
+    text = "Crown bank: your card\u2013blocked\u2013verify it\u2019s you now"
+    piped = _run_with_windows_pipes(
+        "check", "-", "--json", "--model", model, input=text.encode("utf-8")
+    )
+    pasted = runner.invoke(app, ["check", text, "--json", "--model", str(model)])
+    assert piped.returncode == 0, piped.stderr.decode()
+    assert json.loads(piped.stdout) == json.loads(pasted.output)
+
+
+def test_campaigns_with_an_emoji_can_be_redirected(tmp_path):
+    path = tmp_path / "reports.csv"
+    path.write_text("text\nWin \u20b95000 now \U0001f381\n", encoding="utf-8")
+    done = _run_with_windows_pipes("campaigns", path)
+    assert done.returncode == 0, done.stderr.decode()
+    assert "Win \u20b95000 now \U0001f381" in done.stdout.decode("utf-8")
 
 
 def test_campaigns_counts_reports(raw_csv, tmp_path):

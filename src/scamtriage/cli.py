@@ -39,6 +39,14 @@ def _load(path: Path) -> pd.DataFrame:
         raise _fail(str(error)) from error
 
 
+@app.callback()
+def _utf8_pipes() -> None:
+    # Windows gives pipes the local code page. That garbles the curly quotes of a saved message,
+    # and it has no character for the emoji in a reported one.
+    sys.stdin.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(encoding="utf-8")
+
+
 @app.command()
 def download(dest: DataPath = DEFAULT_DATA) -> None:
     """Fetch the labelled reports (9.5 MB) and verify the checksum."""
