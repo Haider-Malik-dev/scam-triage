@@ -92,6 +92,38 @@ def test_sort_adds_the_verdict_and_campaign_to_every_row(model, tmp_path):
     assert float(made.loc[0, "triage_probability"]) == round(verdict["probability"], 3)
 
 
+@pytest.mark.parametrize(
+    ("encoding", "separator"),
+    [("utf-8", ","), ("utf-8-sig", ","), ("cp1252", ","), ("cp1252", ";"), ("utf-16", "\t")],
+)
+def test_sort_keeps_the_text_of_a_file_saved_by_excel(model, tmp_path, encoding, separator):
+    rows = pd.DataFrame(
+        {
+            "ref": ["1", "2"],
+            "text": [
+                "Crown bank: it\u2019s blocked; \u20ac20",
+                "Hi mum \u2013 my phone broke",
+            ],
+        }
+    )
+    path, out = tmp_path / "in.csv", tmp_path / "out.csv"
+    rows.to_csv(path, index=False, encoding=encoding, sep=separator)
+    result = runner.invoke(app, ["sort", str(path), "--out", str(out), "--model", str(model)])
+    assert result.exit_code == 0, result.output
+    assert ("read as Windows-1252" in result.stderr) is (encoding == "cp1252")
+
+    # Excel needs the mark to see that a file is UTF-8, and other programs do without.
+    assert out.read_bytes().startswith(b"\xef\xbb\xbf") is (encoding != "utf-8")
+    kept = pd.read_csv(out, dtype=str, sep=";" if separator == ";" else ",")
+    pd.testing.assert_frame_equal(kept[["ref", "text"]], rows)
+
+
+def test_a_folder_given_as_reports_is_named(tmp_path):
+    result = runner.invoke(app, ["campaigns", str(tmp_path)])
+    assert result.exit_code == 2
+    assert result.stderr.startswith(f"{tmp_path}: ")
+
+
 def test_campaigns_counts_reports(raw_csv, tmp_path):
     out = tmp_path / "campaigns.csv"
     result = runner.invoke(app, ["campaigns", str(raw_csv), "--similar", "0.3", "--out", str(out)])

@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import codecs
+import io
 import json
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
 
@@ -40,17 +43,51 @@ def _load(path: Path) -> pd.DataFrame:
         raise _fail(f"{path}: {error}") from error
 
 
-def _messages(path: Path, column: str) -> pd.DataFrame:
-    """A CSV of someone's own reports, with every cell as text."""
+@dataclass(frozen=True)
+class Table:
+    """A CSV of someone's own reports, with every cell as text, and how the file was written."""
+
+    rows: pd.DataFrame
+    separator: str
+    encoding: str
+
+    def save(self, rows: pd.DataFrame, out: Path) -> None:
+        """Write rows the way the file came, so that the program it came from can open them."""
+        out.parent.mkdir(parents=True, exist_ok=True)
+        # Excel takes a file for the Windows code page unless it starts with a mark.
+        encoding = "utf-8" if self.encoding == "utf-8" else "utf-8-sig"
+        separator = "," if self.separator == "\t" else self.separator
+        rows.to_csv(out, index=False, lineterminator="\n", encoding=encoding, sep=separator)
+
+
+def _encoding(content: bytes) -> str:
+    """Excel saves CSV as UTF-8 with a mark, as UTF-16 or in the Windows code page."""
+    if content.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+        return "utf-16"
+    try:
+        content.decode("utf-8")
+    except UnicodeDecodeError:
+        return "cp1252"
+    return "utf-8-sig" if content.startswith(codecs.BOM_UTF8) else "utf-8"
+
+
+def _messages(path: Path, column: str) -> Table:
     if not path.exists():
         raise _fail(f"{path} not found")
     try:
-        frame = pd.read_csv(path, dtype=str, keep_default_na=False, encoding_errors="replace")
-    except ValueError as error:
+        content = path.read_bytes()
+        encoding = _encoding(content)
+        text = content.decode(encoding, errors="replace")
+        # Excel uses semicolons where the comma is a decimal sign, and tabs in its Unicode text.
+        separator = max(",;\t", key=text.partition("\n")[0].count)
+        frame = pd.read_csv(io.StringIO(text), dtype=str, keep_default_na=False, sep=separator)
+    except (ValueError, OSError) as error:  # OSError is what Windows says of a folder
         raise _fail(f"{path}: {error}") from error
     if column not in frame:
         raise _fail(f"no column {column!r}; the file has {', '.join(frame.columns)}")
-    return frame
+    if encoding == "cp1252":
+        typer.echo(f"{path} is not UTF-8, so it was read as Windows-1252", err=True)
+    return Table(frame, separator, encoding)
 
 
 @app.callback()
@@ -143,7 +180,8 @@ def sort(
     """Add the type, tactics and campaign to every message in a CSV file."""
     if not model.exists():
         raise _fail(f"{model} not found. Run `scamtriage train` first.")
-    frame = _messages(reports, column)
+    table = _messages(reports, column)
+    frame = table.rows
     # joblib files run code when loaded. Only open models you trained yourself.
     verdicts = joblib.load(model).explain_all(frame[column].tolist())
     read = [v is not None for v in verdicts]
@@ -161,8 +199,7 @@ def sort(
     )
     # Cells stay empty for a message without words.
     frame = frame.drop(columns=added.columns, errors="ignore").join(added)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    frame.to_csv(out, index=False, lineterminator="\n")
+    table.save(frame, out)
     sure = added.loc[added["triage_sure"] == "yes", "triage_type"]
     for kind, count in sure.value_counts().items():
         typer.echo(f"{count:>6} {kind}")
@@ -181,7 +218,8 @@ def campaigns(
     out: Annotated[Path | None, typer.Option(help="Write every campaign to this CSV")] = None,
 ) -> None:
     """Group reports that are versions of one message, largest group first."""
-    frame = _messages(reports, column)
+    source = _messages(reports, column)
+    frame = source.rows
     texts = frame.loc[frame[column].map(skeleton) != "", column]
     table = summarise(texts, similar)
     for row in table.head(top).itertuples():
@@ -191,8 +229,7 @@ def campaigns(
     if len(texts) < len(frame):
         typer.echo(f"left out {len(frame) - len(texts)} reports without words to compare")
     if out:
-        out.parent.mkdir(parents=True, exist_ok=True)
-        table.to_csv(out, index=False, lineterminator="\n")
+        source.save(table, out)
         typer.echo(f"saved {out}")
 
 

@@ -105,6 +105,9 @@ $ scamtriage sort inbox.csv --out sorted.csv
 saved sorted.csv
 ```
 
+`sort` and `campaigns` read a CSV as Excel saves it, also with semicolons or in the Windows code page,
+and the file they write opens in Excel with every letter intact.
+
 Everything runs on your computer. No message is sent anywhere.
 
 ## How it works
