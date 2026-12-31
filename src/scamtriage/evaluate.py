@@ -12,7 +12,7 @@ from sklearn.model_selection import GroupKFold, KFold
 
 from scamtriage.campaigns import SIMILAR, assign
 from scamtriage.data import TACTICS, TYPES
-from scamtriage.model import CONFIDENT, KeywordRules, Triage, tactic_matrix
+from scamtriage.model import CONFIDENT, KNOWN_WORDS, KeywordRules, Triage, tactic_matrix
 
 FOLDS = 5
 MODEL = "tf-idf + logistic regression"
@@ -49,6 +49,7 @@ def cross_validate(frame: pd.DataFrame, how: str, tactics: bool = False) -> tupl
         for name in ("most common type", "keyword rules", MODEL)
     }
     chance = np.zeros(len(frame))
+    familiar = np.zeros(len(frame), dtype=bool)
     flags = np.zeros((len(frame), len(TACTICS)), dtype=bool)
     usual = np.zeros_like(flags)
     seen = np.zeros(len(frame), dtype=bool)
@@ -66,6 +67,7 @@ def cross_validate(frame: pd.DataFrame, how: str, tactics: bool = False) -> tupl
             predicted[name][test] = one.predict(new["clean"])
             by_fold[name].append(float(np.mean(predicted[name][test] == actual[test])))
         chance[test] = model.predict_proba(new["clean"]).max(axis=1)
+        familiar[test] = model.known_share(new["clean"]) >= KNOWN_WORDS
         if tactics:
             flags[test] = model.predict_tactics(new["clean"])
             usual[test] = tactic_matrix(known["tactics"]).mean(axis=0) >= 0.5
@@ -86,7 +88,8 @@ def cross_validate(frame: pd.DataFrame, how: str, tactics: bool = False) -> tupl
         },
     }
     best = predicted[MODEL].astype(str)
-    right, sure = best == actual, chance >= CONFIDENT
+    # The two conditions under which `check` says "Resembles" and not "Not sure".
+    right, sure = best == actual, (chance >= CONFIDENT) & familiar
     precision, recall, f1, support = precision_recall_fscore_support(
         actual, best, labels=TYPES, average=None, zero_division=0
     )
@@ -102,6 +105,7 @@ def cross_validate(frame: pd.DataFrame, how: str, tactics: bool = False) -> tupl
         },
         "confident": {
             "threshold": CONFIDENT,
+            "too_few_known_words": float(1 - familiar.mean()),
             "share": float(sure.mean()),
             "accuracy": _share(right[sure]),
             "accuracy_of_the_rest": _share(right[~sure]),

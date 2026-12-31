@@ -50,6 +50,12 @@ def test_keyword_rules_fall_back_to_others():
     assert rules.predict(texts).tolist() == ["delivery", "hey mum/dad", "others"]
 
 
+def test_keyword_rules_see_a_word_next_to_punctuation():
+    rules = KeywordRules().fit([], [])
+    texts = ["dear mum! it is me", "your account: blocked", "hello (parcel) held", "bank/card"]
+    assert rules.predict(texts).tolist() == ["hey mum/dad", "banking", "delivery", "banking"]
+
+
 def test_every_type_and_tactic_has_text_for_people():
     assert set(BY_TYPE) == set(TYPES)
     assert set(TACTIC_MEANING) == set(TACTICS)

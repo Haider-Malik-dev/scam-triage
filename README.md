@@ -28,7 +28,7 @@ every type the same, however rare it is.
 | Accuracy / macro F1 | Every report | One per wording | Unseen campaigns |
 | --- | --- | --- | --- |
 | Always the most common type | 47.6% / 0.08 | 39.8% / 0.07 | 39.8% / 0.07 |
-| Keyword rules | 65.3% / 0.51 | 60.0% / 0.48 | 60.0% / 0.48 |
+| Keyword rules | 66.9% / 0.53 | 61.7% / 0.51 | 61.7% / 0.51 |
 | Model | 87.9% / 0.85 | 82.7% / 0.81 | 81.1% / 0.79 |
 
 - **The usual test flatters the model.** Split the reports at random and 46% of the test texts have
@@ -38,8 +38,9 @@ every type the same, however rare it is.
 - **It varies by campaign.** The five parts range from 78.4% to 84.8%. An earlier version, which read
   about 90 of the texts slightly differently, scored 80.7% with the campaigns dealt into other parts,
   so read these figures as give or take a point.
-- **It knows when it is guessing.** On unseen campaigns it is confident about 76% of texts and right on
-  90% of those. On the rest it is right 54% of the time, so it says "Not sure".
+- **It knows when it is guessing.** On unseen campaigns it is confident about 75% of texts and right on
+  90% of those. On the rest it is right 54% of the time, so it says "Not sure". Confident means what
+  it means in `check`: a chance of at least 60%, and enough words that it knows.
 - **Common tactics are found, rare ones are not.** F1 is 0.90 for posing as an authority, 0.89 for a
   deadline and 0.81 for a tempting offer, but 0.41 for distraction and close to zero for the two
   rarest. Overall it is 0.81, against 0.71 for always naming the two most common.

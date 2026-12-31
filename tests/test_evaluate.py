@@ -3,7 +3,7 @@ import json
 import pytest
 
 from scamtriage.campaigns import assign
-from scamtriage.evaluate import evaluate, folds, one_per_wording
+from scamtriage.evaluate import cross_validate, evaluate, folds, one_per_wording
 
 
 def test_campaign_split_keeps_campaigns_whole(frame):
@@ -40,6 +40,15 @@ def test_report_shows_the_leak_and_is_serialisable(frame):
         sum(t["messages"] for t in report["unseen_campaigns"]["per_type"].values())
         == (report["wordings"])
     )
+
+
+def test_a_text_full_of_new_words_does_not_count_as_sure(frame, monkeypatch):
+    usual = cross_validate(frame, "random")[1]["confident"]
+    assert usual["share"] > 0
+    assert usual["too_few_known_words"] == 0
+    monkeypatch.setattr("scamtriage.evaluate.KNOWN_WORDS", 1.1)  # now every text is unfamiliar
+    strict = cross_validate(frame, "random")[1]["confident"]
+    assert (strict["share"], strict["too_few_known_words"]) == (0, 1)
 
 
 def test_templates_collapse_into_three_campaigns(frame):

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -40,7 +41,7 @@ class KeywordRules:
     def predict(self, texts: Sequence[str]) -> np.ndarray:
         found = []
         for text in texts:
-            words = set(text.replace(".", " ").replace(",", " ").split())
+            words = set(re.findall(r"\w+", text))
             counts = {t: len(words.intersection(keys)) for t, keys in KEYWORDS.items()}
             best = max(counts, key=counts.get)
             found.append(best if counts[best] else "others")
@@ -134,6 +135,18 @@ class Triage:
                 chosen.append(name)
         return chosen
 
+    def known_share(self, texts: Sequence[str]) -> np.ndarray:
+        """Per cleaned text, the share of its words seen in training. Without words it is not a
+        number."""
+        words = self.features_.named_transformers["words"]
+        tokenize, shares = words.build_tokenizer(), []
+        for text in texts:
+            # A link or a phone number is not a word, so it cannot make a message look familiar.
+            tokens = [w for w in tokenize(text) if not w.isdigit() and w not in PLACEHOLDERS]
+            known = [token in words.vocabulary_ for token in tokens]
+            shares.append(np.mean(known) if known else np.nan)
+        return np.array(shares)
+
     def explain(self, message: str) -> Verdict:
         verdict = self.explain_all([message])[0]
         if verdict is None:
@@ -142,16 +155,11 @@ class Triage:
 
     def explain_all(self, messages: Sequence[str]) -> list[Verdict | None]:
         """One verdict per message, in order, with None for a message that has no words."""
-        words = self.features_.named_transformers["words"]
-        tokenize, names = words.build_tokenizer(), words.get_feature_names_out()
+        names = self.features_.named_transformers["words"].get_feature_names_out()
         verdicts: list[Verdict | None] = [None] * len(messages)
-        known: dict[int, float] = {}
         texts = [clean(message) for message in messages]
-        for i, text in enumerate(texts):
-            # A link or a phone number is not a word, so it cannot make a message look familiar.
-            tokens = [w for w in tokenize(text) if not w.isdigit() and w not in PLACEHOLDERS]
-            if tokens:
-                known[i] = sum(token in words.vocabulary_ for token in tokens) / len(tokens)
+        shares = self.known_share(texts)
+        known = {i: share for i, share in enumerate(shares) if not np.isnan(share)}
         if not known:
             return verdicts
         matrix = self.features_.transform([texts[i] for i in known]).tocsr()
@@ -164,7 +172,7 @@ class Triage:
                 probability=float(chances[row].max()),
                 tactics=[name for name, flag in zip(TACTICS, flags[row], strict=True) if flag],
                 because=self._reasons(matrix[[row], : len(names)], kind, names),
-                unfamiliar=share < KNOWN_WORDS,
+                unfamiliar=bool(share < KNOWN_WORDS),
             )
         return verdicts
 
