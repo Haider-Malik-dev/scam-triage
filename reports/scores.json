@@ -1,13 +1,13 @@
 {
   "reports": 22033,
-  "wordings": 13971,
-  "campaigns": 9679,
+  "wordings": 13959,
+  "campaigns": 9678,
   "largest_campaign": 2995,
-  "same_text_same_label": 0.976221317542561,
+  "same_text_same_label": 0.9759682040854053,
   "every_report": {
     "messages": 22033,
     "split": "random",
-    "wording_seen_in_training": 0.4578586665456361,
+    "wording_seen_in_training": 0.4583579176689511,
     "types": {
       "most common type": {
         "accuracy": 0.47610402577951255,
@@ -32,170 +32,170 @@
         ]
       },
       "tf-idf + logistic regression": {
-        "accuracy": 0.8804520491989288,
-        "macro_f1": 0.8538174968143092,
+        "accuracy": 0.8794081604865429,
+        "macro_f1": 0.8526853782212751,
         "accuracy_by_fold": [
-          0.877,
+          0.8757,
           0.8713,
-          0.8918,
-          0.8867,
-          0.8754
+          0.889,
+          0.8865,
+          0.8745
         ]
       }
     }
   },
   "one_per_wording": {
-    "messages": 13971,
+    "messages": 13959,
     "split": "random",
     "wording_seen_in_training": 0.0,
     "types": {
       "most common type": {
-        "accuracy": 0.3983251019969938,
-        "macro_f1": 0.07121468058968058,
+        "accuracy": 0.39838097284905793,
+        "macro_f1": 0.0712218237704918,
         "accuracy_by_fold": [
-          0.4,
-          0.3991,
-          0.4023,
-          0.383,
-          0.4073
+          0.3954,
+          0.4065,
+          0.4062,
+          0.3811,
+          0.4027
         ]
       },
       "keyword rules": {
-        "accuracy": 0.5999570538973588,
-        "macro_f1": 0.48300624491439414,
+        "accuracy": 0.5999713446521957,
+        "macro_f1": 0.48310405171568827,
         "accuracy_by_fold": [
-          0.5925,
-          0.6149,
-          0.597,
-          0.5909,
-          0.6045
+          0.5981,
+          0.6067,
+          0.5992,
+          0.5942,
+          0.6016
         ]
       },
       "tf-idf + logistic regression": {
-        "accuracy": 0.8280008589220528,
-        "macro_f1": 0.8071702586818207,
+        "accuracy": 0.8273515294791891,
+        "macro_f1": 0.8084431166276179,
         "accuracy_by_fold": [
-          0.8275,
-          0.8296,
-          0.8329,
-          0.8193,
-          0.8307
+          0.8206,
+          0.8302,
+          0.8385,
+          0.8191,
+          0.8284
         ]
       }
     }
   },
   "unseen_campaigns": {
-    "messages": 13971,
+    "messages": 13959,
     "split": "campaign",
     "wording_seen_in_training": 0.0,
     "types": {
       "most common type": {
-        "accuracy": 0.3983251019969938,
-        "macro_f1": 0.07121468058968058,
+        "accuracy": 0.39838097284905793,
+        "macro_f1": 0.0712218237704918,
         "accuracy_by_fold": [
-          0.3677,
-          0.3641,
-          0.4024,
-          0.3237,
-          0.5083
+          0.3637,
+          0.3717,
+          0.4084,
+          0.3162,
+          0.5067
         ]
       },
       "keyword rules": {
-        "accuracy": 0.5999570538973588,
-        "macro_f1": 0.48300624491439414,
+        "accuracy": 0.5999713446521957,
+        "macro_f1": 0.48310405171568827,
         "accuracy_by_fold": [
-          0.539,
-          0.5989,
-          0.6214,
-          0.5764,
-          0.6486
+          0.5453,
+          0.5792,
+          0.6227,
+          0.5778,
+          0.657
         ]
       },
       "tf-idf + logistic regression": {
-        "accuracy": 0.8073151528165485,
-        "macro_f1": 0.7891386519623483,
+        "accuracy": 0.8107314277527043,
+        "macro_f1": 0.7925318173169723,
         "accuracy_by_fold": [
-          0.7759,
-          0.8123,
-          0.8102,
-          0.79,
-          0.8395
+          0.7835,
+          0.8073,
+          0.806,
+          0.7987,
+          0.8482
         ]
       }
     },
     "per_type": {
       "banking": {
-        "precision": 0.9232456140350878,
-        "recall": 0.9078167115902965,
-        "f1": 0.9154661592824137,
-        "messages": 5565
+        "precision": 0.9278123854891902,
+        "recall": 0.9106275849667326,
+        "f1": 0.9191396678464471,
+        "messages": 5561
       },
       "delivery": {
-        "precision": 0.9274193548387096,
-        "recall": 0.9094903339191565,
-        "f1": 0.9183673469387755,
+        "precision": 0.9306930693069307,
+        "recall": 0.9086115992970123,
+        "f1": 0.9195197865718097,
         "messages": 1138
       },
       "government": {
-        "precision": 0.7818028643639428,
-        "recall": 0.7631578947368421,
-        "f1": 0.772367873491469,
+        "precision": 0.787676935886761,
+        "recall": 0.7779605263157895,
+        "f1": 0.7827885808853952,
         "messages": 1216
       },
       "hey mum/dad": {
-        "precision": 0.9777777777777777,
+        "precision": 0.9565217391304348,
         "recall": 0.8627450980392157,
-        "f1": 0.9166666666666666,
+        "f1": 0.9072164948453608,
         "messages": 51
       },
       "others": {
-        "precision": 0.6856707317073171,
-        "recall": 0.6599178403755869,
-        "f1": 0.6725478468899522,
-        "messages": 3408
+        "precision": 0.687519072322246,
+        "recall": 0.6622574955908289,
+        "f1": 0.6746518939961073,
+        "messages": 3402
       },
       "spam": {
-        "precision": 0.6023166023166023,
-        "recall": 0.7123287671232876,
-        "f1": 0.6527196652719666,
-        "messages": 1095
+        "precision": 0.5937019969278033,
+        "recall": 0.707227813357731,
+        "f1": 0.6455114822546972,
+        "messages": 1093
       },
       "telecom": {
-        "precision": 0.7880642693190513,
-        "recall": 0.8003108003108003,
-        "f1": 0.7941403238242097,
+        "precision": 0.7972456006120887,
+        "recall": 0.8096348096348096,
+        "f1": 0.8033924441017734,
         "messages": 1287
       },
       "wrong number": {
-        "precision": 0.5985130111524164,
+        "precision": 0.6264591439688716,
         "recall": 0.7630331753554502,
-        "f1": 0.6708333333333333,
+        "f1": 0.688034188034188,
         "messages": 211
       }
     },
     "confident": {
       "threshold": 0.6,
-      "share": 0.7533462171641256,
-      "accuracy": 0.8990973871733967,
-      "accuracy_of_the_rest": 0.5269878119558908
+      "share": 0.7552833297514149,
+      "accuracy": 0.8995542065825667,
+      "accuracy_of_the_rest": 0.5365925058548009
     },
     "tactics": {
-      "micro_f1": 0.8147381419336094,
-      "micro_f1_always_the_usual_tactics": 0.7052536264048435,
+      "micro_f1": 0.8144976961869173,
+      "micro_f1_always_the_usual_tactics": 0.7051903974980898,
       "f1": {
-        "authority": 0.9005092417955488,
-        "time/urgency": 0.8903085073231536,
-        "distraction": 0.4157050379960597,
-        "need and greed": 0.8015966883500887,
-        "kindness": 0.5482233502538071,
-        "herd": 0.12927756653992395,
+        "authority": 0.9,
+        "time/urgency": 0.8906476308710946,
+        "distraction": 0.4113096075397384,
+        "need and greed": 0.8052406889445017,
+        "kindness": 0.5370843989769821,
+        "herd": 0.1297709923664122,
         "dishonesty": 0.0
       },
       "messages": {
-        "authority": 10275,
-        "time/urgency": 9586,
-        "distraction": 4314,
-        "need and greed": 3620,
+        "authority": 10267,
+        "time/urgency": 9576,
+        "distraction": 4312,
+        "need and greed": 3618,
         "kindness": 274,
         "herd": 233,
         "dishonesty": 79

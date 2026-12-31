@@ -9,7 +9,7 @@ thousands of reports into campaigns.
 
 ```
 $ scamtriage check "Dear customer, your HBL account will be blocked today. Update your CNIC here: http://..."
-Resembles: banking (89%)
+Resembles: banking (90%)
 Because of: account, today, customer your, dear
 Tactic: authority, poses as someone you obey, such as a bank or the government
 Tactic: time/urgency, sets a deadline so you act before you think
@@ -29,17 +29,19 @@ every type the same, however rare it is.
 | --- | --- | --- | --- |
 | Always the most common type | 47.6% / 0.08 | 39.8% / 0.07 | 39.8% / 0.07 |
 | Keyword rules | 65.3% / 0.51 | 60.0% / 0.48 | 60.0% / 0.48 |
-| Model | 88.0% / 0.85 | 82.8% / 0.81 | 80.7% / 0.79 |
+| Model | 87.9% / 0.85 | 82.7% / 0.81 | 81.1% / 0.79 |
 
 - **The usual test flatters the model.** Split the reports at random and 46% of the test texts have
-  the same wording as one in training. Accuracy is then 88.0%. Keep every campaign on one side of the
-  split and it is 80.7%, which is what to expect for a text nobody has reported yet. Part of the
+  the same wording as one in training. Accuracy is then 87.9%. Keep every campaign on one side of the
+  split and it is 81.1%, which is what to expect for a text nobody has reported yet. Part of the
   drop is a harder mix: copies are mostly bank scams, one of the easiest types.
-- **It varies by campaign.** The five parts range from 77.6% to 84.0%.
-- **It knows when it is guessing.** On unseen campaigns it is confident about 75% of texts and right on
-  90% of those. On the rest it is right 53% of the time, so it says "Not sure".
+- **It varies by campaign.** The five parts range from 78.4% to 84.8%. An earlier version, which read
+  about 90 of the texts slightly differently, scored 80.7% with the campaigns dealt into other parts,
+  so read these figures as give or take a point.
+- **It knows when it is guessing.** On unseen campaigns it is confident about 76% of texts and right on
+  90% of those. On the rest it is right 54% of the time, so it says "Not sure".
 - **Common tactics are found, rare ones are not.** F1 is 0.90 for posing as an authority, 0.89 for a
-  deadline and 0.80 for a tempting offer, but 0.42 for distraction and close to zero for the two
+  deadline and 0.81 for a tempting offer, but 0.41 for distraction and close to zero for the two
   rarest. Overall it is 0.81, against 0.71 for always naming the two most common.
 
 ### By type, on unseen campaigns
@@ -47,18 +49,18 @@ every type the same, however rare it is.
 | Type | Texts | Precision | Recall |
 | --- | --- | --- | --- |
 | delivery | 1,138 | 0.93 | 0.91 |
-| hey mum/dad | 51 | 0.98 | 0.86 |
-| banking | 5,565 | 0.92 | 0.91 |
-| telecom | 1,287 | 0.79 | 0.80 |
-| government | 1,216 | 0.78 | 0.76 |
-| others | 3,408 | 0.69 | 0.66 |
-| wrong number | 211 | 0.60 | 0.76 |
-| spam | 1,095 | 0.60 | 0.71 |
+| hey mum/dad | 51 | 0.96 | 0.86 |
+| banking | 5,561 | 0.93 | 0.91 |
+| telecom | 1,287 | 0.80 | 0.81 |
+| government | 1,216 | 0.79 | 0.78 |
+| others | 3,402 | 0.69 | 0.66 |
+| wrong number | 211 | 0.63 | 0.76 |
+| spam | 1,093 | 0.59 | 0.71 |
 
 ## Campaigns
 
 Senders change a name, an amount or a link and send the text again. Grouping reports by wording
-turns 22,033 reports into 9,679 campaigns. 7,164 of those are a single report, and the largest 100
+turns 22,033 reports into 9,678 campaigns. 7,162 of those are a single report, and the largest 100
 cover a third of everything.
 
 | Reports | Wordings | The story |
@@ -110,7 +112,7 @@ Everything runs on your computer. No message is sent anywhere.
 | Module | Responsibility |
 | --- | --- |
 | `data.py` | Download, verify, keep English reports and the eight types |
-| `clean.py` | Replace links, phone numbers and e-mail addresses with one token each, drop invisible characters |
+| `clean.py` | Replace links, phone numbers and e-mail addresses with one token each, undo disguised letters |
 | `campaigns.py` | Link texts with similar wording, number the groups by size |
 | `model.py` | Word and letter features, one model for the type, one per tactic, the reasons |
 | `evaluate.py` | Cross-validation with and without copies on both sides |
@@ -118,6 +120,9 @@ Everything runs on your computer. No message is sent anywhere.
 
 - **The reasons are the model.** It is linear, so the words shown are the ones that added most to the
   score, not an explanation made up afterwards.
+- **Disguises are undone first.** "Your bаnk" with a Cyrillic а reads the same as "Your bank", and
+  so do "päypal" and a word broken up by invisible characters. A link that someone made harmless
+  before passing it on, such as `hxxps://example[.]com`, still counts as a link.
 - **Rare types count.** "Hey mum" texts are 1 in 286 reports. Weighting keeps the model from ignoring
   them.
 - **It says when it is unsure.** Under 60% it prints "Not sure", and it warns when most words are new
