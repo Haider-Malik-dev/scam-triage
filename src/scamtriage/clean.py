@@ -12,16 +12,36 @@ PLACEHOLDERS = {LINK.strip(), PHONE.strip(), EMAIL.strip()}
 TAGS = {"URL": LINK, "PHONE_NUMBER": PHONE, "EMAIL_ADDRESS": EMAIL, "IP_ADDRESS": LINK}
 
 _TAG = re.compile(r"<([A-Z][A-Z_]+)>")
-_EMAIL = re.compile(r"\b[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.I)
+# Strangers write these messages. Each pattern starts at the start of a word and never gives back a
+# part it has read, so no message can be made to take longer than its length.
+_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+", re.I)
 _LINK = re.compile(
-    r"(?:https?://|www\.)\S+"
-    r"|\b(?:[a-z0-9-]+\.)+(?:com|net|org|info|co|uk|in|pk|ly|gd|me|top|xyz|online|site|app|link|"
-    r"live|shop|club|io|us|cc|vip|icu|biz|bid|do|gl|page|dev|ws|tk|ml|ga|cf|gq)\b(?:/\S*)?",
-    re.I,
+    r"(?:https?://|www\.)\S+|(?<![\w-])[a-z0-9-]++((?:\.[a-z0-9-]++)++)(?:/\S*)?", re.I
 )
+# fmt: off
+_ENDINGS = {
+    "app", "bid", "biz", "cc", "cf", "club", "co", "com", "dev", "do", "ga", "gd", "gl", "gq",
+    "icu", "in", "info", "io", "link", "live", "ly", "me", "ml", "net", "online", "org",
+    "page", "pk", "shop", "site", "tk", "top", "uk", "us", "vip", "ws", "xyz",
+}
+# fmt: on
 _PHONE = re.compile(r"(?<![\w.])\+?\(?\d[\d\s().-]{7,}\d(?!\w)")
 _DIGITS = re.compile(r"\d+")
 _SPACE = re.compile(r"\s+")
+
+
+def _link(match: re.Match) -> str:
+    """The token for a link, or the words as they were if no part is a known ending."""
+    if match[1] is None:
+        return LINK
+    if match[1].rsplit(".", 1)[1].lower() in _ENDINGS:
+        return LINK
+    # "example.com.Pay now" is a link and the start of a sentence.
+    parts = match[0].split(".")
+    for last in range(len(parts) - 1, 0, -1):
+        if parts[last].lower() in _ENDINGS:
+            return ".".join([LINK, *parts[last + 1 :]])
+    return match[0]
 
 
 def clean(text: str) -> str:
@@ -35,7 +55,7 @@ def clean(text: str) -> str:
     # Scammers break up words with invisible characters to get past filters.
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
     text = _EMAIL.sub(EMAIL, text)
-    text = _LINK.sub(LINK, text)
+    text = _LINK.sub(_link, text)
     text = _PHONE.sub(PHONE, text)
     text = _DIGITS.sub("0", text.lower())
     return _SPACE.sub(" ", text).strip()

@@ -1,3 +1,5 @@
+import time
+
 import pytest
 
 from scamtriage.clean import clean, skeleton
@@ -25,6 +27,17 @@ def test_links_with_and_without_a_scheme(link):
 
 def test_a_missing_space_after_a_full_stop_is_not_a_link():
     assert "linktoken" not in clean("Your account is blocked.Please update your card")
+
+
+def test_a_link_at_the_end_of_a_sentence_leaves_the_next_word():
+    assert clean("Go to example.com.Pay now") == "go to linktoken .pay now"
+
+
+@pytest.mark.parametrize("piece", ["a.", "a-", "a.b", "a@", "1(", "http:/"])
+def test_a_long_message_made_to_stall_is_read_quickly(piece):
+    start = time.perf_counter()
+    clean(piece * 10_000)
+    assert time.perf_counter() - start < 2
 
 
 def test_amounts_times_and_codes_are_not_phone_numbers():
