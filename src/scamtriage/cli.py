@@ -43,6 +43,19 @@ def _load(path: Path) -> pd.DataFrame:
         raise _fail(f"{path}: {error}") from error
 
 
+def _open_model(path: Path) -> Triage:
+    if not path.exists():
+        raise _fail(f"{path} not found. Run `scamtriage train` first.")
+    try:
+        # joblib files run code when loaded. Only open models you trained yourself.
+        model = joblib.load(path)
+    except Exception as error:  # a file that is cut short or not a model can raise anything
+        raise _fail(f"{path} is not a readable model. Run `scamtriage train` again.") from error
+    if not isinstance(model, Triage):
+        raise _fail(f"{path} holds something else than a model. Run `scamtriage train` again.")
+    return model
+
+
 @dataclass(frozen=True)
 class Table:
     """A CSV of someone's own reports, with every cell as text, and how the file was written."""
@@ -132,7 +145,10 @@ def train(path: DataPath = DEFAULT_DATA, out: Path = DEFAULT_MODEL) -> None:
     rows = one_per_wording(_load(path))
     model = Triage().fit(rows["clean"], rows["type"], rows["tactics"])
     out.parent.mkdir(parents=True, exist_ok=True)
-    joblib.dump(model, out, compress=3)
+    # Renamed only once it is complete, so stopping here leaves the model of last time.
+    partial = out.with_name(out.name + ".part")
+    joblib.dump(model, partial, compress=3)
+    partial.replace(out)
     typer.echo(f"saved {out}, trained on {len(rows)} wordings")
 
 
@@ -146,11 +162,10 @@ def check(
 
     This does not decide whether a message is genuine.
     """
-    if not model.exists():
-        raise _fail(f"{model} not found. Run `scamtriage train` first.")
+    triage = _open_model(model)
     text = sys.stdin.read() if message == "-" else message
     try:
-        verdict = joblib.load(model).explain(text)
+        verdict = triage.explain(text)
     except data.DataError as error:
         raise _fail(str(error)) from error
     if as_json:
@@ -178,12 +193,10 @@ def sort(
     similar: Annotated[float, typer.Option(min=0.1, max=1.0)] = SIMILAR,
 ) -> None:
     """Add the type, tactics and campaign to every message in a CSV file."""
-    if not model.exists():
-        raise _fail(f"{model} not found. Run `scamtriage train` first.")
+    triage = _open_model(model)
     table = _messages(reports, column)
     frame = table.rows
-    # joblib files run code when loaded. Only open models you trained yourself.
-    verdicts = joblib.load(model).explain_all(frame[column].tolist())
+    verdicts = triage.explain_all(frame[column].tolist())
     read = [v is not None for v in verdicts]
     known = [v for v in verdicts if v is not None]
     added = pd.DataFrame(

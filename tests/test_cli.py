@@ -3,7 +3,9 @@ import os
 import subprocess
 import sys
 from functools import partial
+from pathlib import Path
 
+import joblib
 import pandas as pd
 import pytest
 from typer.testing import CliRunner
@@ -162,6 +164,34 @@ def test_an_empty_file_is_named(command, tmp_path):
     result = runner.invoke(app, [*command.split(), str(path)])
     assert result.exit_code == 2
     assert result.stderr.startswith(f"{path}: ")
+
+
+@pytest.mark.parametrize("content", ["cut short", b"", b"not a model", "something else"])
+def test_a_model_file_that_cannot_be_used_is_named(model, tmp_path, content):
+    path = tmp_path / "model.joblib"
+    if content == "cut short":
+        path.write_bytes(model.read_bytes()[:5000])
+    elif content == "something else":
+        joblib.dump({"type": "banking"}, path)
+    else:
+        path.write_bytes(content)
+    result = runner.invoke(app, ["check", "your card is blocked", "--model", str(path)])
+    assert result.exit_code == 2
+    assert result.stderr.startswith(f"{path} ")
+    assert "scamtriage train" in result.stderr
+
+
+def test_training_that_is_stopped_keeps_the_old_model(raw_csv, tmp_path, monkeypatch):
+    path = tmp_path / "model.joblib"
+    path.write_bytes(b"the old model")
+
+    def stopped(model, target, **options):
+        Path(target).write_bytes(b"half")
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("scamtriage.cli.joblib.dump", stopped)
+    runner.invoke(app, ["train", "--data", str(raw_csv), "--out", str(path)])
+    assert path.read_bytes() == b"the old model"
 
 
 @pytest.mark.parametrize("source", ["missing.csv", "changed.csv"])
