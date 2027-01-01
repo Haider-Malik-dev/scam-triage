@@ -56,6 +56,21 @@ def _open_model(path: Path) -> Triage:
     return model
 
 
+def _writable(path: Path) -> Path:
+    """Try the file a command will write before its long part. Excel locks a file it has open."""
+    new = not path.exists()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.open("ab").close()
+    except OSError as error:
+        raise _fail(
+            f"cannot write {path}: {error.strerror}. Close it if another program has it open."
+        ) from error
+    if new:
+        path.unlink()
+    return path
+
+
 @dataclass(frozen=True)
 class Table:
     """A CSV of someone's own reports, with every cell as text, and how the file was written."""
@@ -66,7 +81,6 @@ class Table:
 
     def save(self, rows: pd.DataFrame, out: Path) -> None:
         """Write rows the way the file came, so that the program it came from can open them."""
-        out.parent.mkdir(parents=True, exist_ok=True)
         # Excel takes a file for the Windows code page unless it starts with a mark.
         encoding = "utf-8" if self.encoding == "utf-8" else "utf-8-sig"
         separator = "," if self.separator == "\t" else self.separator
@@ -128,8 +142,8 @@ def evaluate(
     ),
 ) -> None:
     """Score the models on campaigns they have not seen."""
+    _writable(out)
     report = run_evaluation(_load(path))
-    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     for key in ("every_report", "one_per_wording", "unseen_campaigns"):
         result = report[key]
@@ -193,6 +207,7 @@ def sort(
     similar: Annotated[float, typer.Option(min=0.1, max=1.0)] = SIMILAR,
 ) -> None:
     """Add the type, tactics and campaign to every message in a CSV file."""
+    _writable(out)
     triage = _open_model(model)
     table = _messages(reports, column)
     frame = table.rows
@@ -231,6 +246,8 @@ def campaigns(
     out: Annotated[Path | None, typer.Option(help="Write every campaign to this CSV")] = None,
 ) -> None:
     """Group reports that are versions of one message, largest group first."""
+    if out:
+        _writable(out)
     source = _messages(reports, column)
     frame = source.rows
     texts = frame.loc[frame[column].map(skeleton) != "", column]

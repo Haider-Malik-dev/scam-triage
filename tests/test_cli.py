@@ -120,6 +120,33 @@ def test_sort_keeps_the_text_of_a_file_saved_by_excel(model, tmp_path, encoding,
     pd.testing.assert_frame_equal(kept[["ref", "text"]], rows)
 
 
+@pytest.mark.parametrize("command", ["sort", "campaigns", "evaluate"])
+def test_a_result_that_cannot_be_written_is_noticed_first(command, model, tmp_path, monkeypatch):
+    def too_late(*args):
+        raise AssertionError("the work was done before its result was refused")
+
+    for name in ("run_evaluation", "summarise", "assign"):
+        monkeypatch.setattr(f"scamtriage.cli.{name}", too_late)
+    source, taken = tmp_path / "in.csv", tmp_path / "out.csv"
+    source.write_text("text\nYour parcel is held\n", encoding="utf-8")
+    taken.mkdir()  # refused like a file that Excel has open, and also on Linux
+    args = ["--data", str(source)] if command == "evaluate" else [str(source)]
+    if command == "sort":
+        args += ["--model", str(model)]
+    result = runner.invoke(app, [command, *args, "--out", str(taken)])
+    assert result.exit_code == 2, result.output
+    assert result.stderr.startswith(f"cannot write {taken}: ")
+
+
+def test_a_run_that_fails_leaves_no_empty_result(tmp_path):
+    out = tmp_path / "new" / "sorted.csv"
+    result = runner.invoke(
+        app, ["sort", "none.csv", "--out", str(out), "--model", str(tmp_path / "none")]
+    )
+    assert result.exit_code == 2
+    assert not out.exists()
+
+
 def test_a_folder_given_as_reports_is_named(tmp_path):
     result = runner.invoke(app, ["campaigns", str(tmp_path)])
     assert result.exit_code == 2
