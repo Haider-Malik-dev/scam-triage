@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import re
+
+from scamtriage.clean import clean
+
 GENERAL = (
     "Do not tap the link, call the number or reply. "
     "If you already gave a password, card number or code, call your bank now."
@@ -28,6 +32,19 @@ TACTIC_MEANING = {
     "dishonesty": "offers something slightly wrong, so you stay quiet about it later",
 }
 
+# A code to sign in or to pay, which the other person can only get from the one who received it.
+_CODE = re.compile(
+    r"\b(?:otp|passcode|one[- ]time (?:password|pin|code)|0[- ]digit (?:code|pin|number)"
+    r"|(?:verification|security|activation|authentication|confirmation|access|log[- ]?in"
+    r"|sign[- ]?in|whatsapp|whatsapp business) (?:code|pin)|share (?:this|the|your) code)\b"
+)
+CODE = (
+    "Do not give the code to anyone who calls or writes for it. "
+    "If you did not ask for a code, someone may be trying to get into your account."
+)
 
-def advice(kind: str) -> str:
-    return f"{BY_TYPE[kind]} {GENERAL}"
+
+def advice(kind: str, message: str = "") -> str:
+    """The next step for a type of scam, and first what matters most if the message has a code."""
+    code = f"{CODE} " if _CODE.search(clean(message)) else ""
+    return f"{code}{BY_TYPE[kind]} {GENERAL}"

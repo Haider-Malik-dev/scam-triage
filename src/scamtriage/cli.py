@@ -195,7 +195,7 @@ def check(
         typer.echo("Because of: " + ", ".join(verdict.because))
     for name in verdict.tactics:
         typer.echo(f"Tactic: {name}, {TACTIC_MEANING[name]}")
-    typer.echo("Next: " + advice(verdict.type))
+    typer.echo("Next: " + advice(verdict.type, text))
 
 
 @app.command()

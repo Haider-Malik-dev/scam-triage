@@ -34,6 +34,21 @@ def test_check_explains_and_advises(model):
     assert "number printed on your card" in result.output
 
 
+@pytest.mark.parametrize(
+    ("text", "warned"),
+    [
+        ("Your WhatsApp code is 493-218. Don\u2019t share this code with others", True),
+        ("Hi, I sent you a 6 digit code by mistake, can you pass it to me please", True),
+        ("Crown bank: your O\u200bTP is 482913 for a payment of 250.00", True),
+        ("Use promo code SAVE20 for your next order", False),
+        ("Your parcel is held, enter your post code at https://example.com/x", False),
+    ],
+)
+def test_a_sign_in_code_is_to_be_kept_from_everyone(model, text, warned):
+    result = runner.invoke(app, ["check", text, "--model", str(model)])
+    assert ("Next: Do not give the code to anyone" in result.output) is warned
+
+
 def test_check_reads_stdin_and_writes_json(model):
     result = runner.invoke(
         app, ["check", "-", "--json", "--model", str(model)], input="Hi mum my phone broke"
