@@ -130,7 +130,7 @@ Everything runs on your computer. No message is sent anywhere.
   before passing it on, such as `hxxps://example[.]com`, still counts as a link.
 - **Rare types count.** "Hey mum" texts are 1 in 286 reports. Weighting keeps the model from ignoring
   them.
-- **A code comes first.** When a message is about a sign-in or payment code, as 386 of the reports
+- **A code comes first.** When a message is about a sign-in or payment code, as 395 of the reports
   are, `check` begins with the advice to give it to nobody. That includes "I sent you my code by
   mistake, can you pass it on", which is how WhatsApp accounts are taken over.
 - **It says when it is unsure.** Under 60% it prints "Not sure", and it warns when most words are new

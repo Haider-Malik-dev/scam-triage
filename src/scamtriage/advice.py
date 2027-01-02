@@ -36,7 +36,9 @@ TACTIC_MEANING = {
 _CODE = re.compile(
     r"\b(?:otp|passcode|one[- ]time (?:password|pin|code)|0[- ]digit (?:code|pin|number)"
     r"|(?:verification|security|activation|authentication|confirmation|access|log[- ]?in"
-    r"|sign[- ]?in|whatsapp|whatsapp business) (?:code|pin)|share (?:this|the|your) code)\b"
+    r"|sign[- ]?in|whatsapp|whatsapp business) (?:code|pin)|(?:share|tell) (?:this|the|your)"
+    r" (?:pin )?code|sen[dt] (?:(?:you|u|me|us) )?(?:a|my|the|that|this) code"
+    r"|receive (?:a |the )?code)\b"
 )
 CODE = (
     "Do not give the code to anyone who calls or writes for it. "

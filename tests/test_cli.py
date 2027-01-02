@@ -39,8 +39,11 @@ def test_check_explains_and_advises(model):
     [
         ("Your WhatsApp code is 493-218. Don\u2019t share this code with others", True),
         ("Hi, I sent you a 6 digit code by mistake, can you pass it to me please", True),
+        ("I sent you my code by mistake, can you pass it on", True),
+        ("can you help me receive a code, I am locked out of my page", True),
         ("Crown bank: your O\u200bTP is 482913 for a payment of 250.00", True),
         ("Use promo code SAVE20 for your next order", False),
+        ("Please share the pickup code with the courier, we sent you a voucher code", False),
         ("Your parcel is held, enter your post code at https://example.com/x", False),
     ],
 )
