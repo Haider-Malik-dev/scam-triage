@@ -12,7 +12,14 @@ from sklearn.model_selection import GroupKFold, KFold
 
 from scamtriage.campaigns import SIMILAR, assign
 from scamtriage.data import TACTICS, TYPES
-from scamtriage.model import CONFIDENT, KNOWN_WORDS, KeywordRules, Triage, tactic_matrix
+from scamtriage.model import (
+    CONFIDENT,
+    ENOUGH_WORDS,
+    KNOWN_WORDS,
+    KeywordRules,
+    Triage,
+    tactic_matrix,
+)
 
 FOLDS = 5
 MODEL = "tf-idf + logistic regression"
@@ -67,7 +74,8 @@ def cross_validate(frame: pd.DataFrame, how: str, tactics: bool = False) -> tupl
             predicted[name][test] = one.predict(new["clean"])
             by_fold[name].append(float(np.mean(predicted[name][test] == actual[test])))
         chance[test] = model.predict_proba(new["clean"]).max(axis=1)
-        familiar[test] = model.known_share(new["clean"]) >= KNOWN_WORDS
+        share, count = model.known_words(new["clean"])
+        familiar[test] = (share >= KNOWN_WORDS) & (count >= ENOUGH_WORDS)
         if tactics:
             flags[test] = model.predict_tactics(new["clean"])
             usual[test] = tactic_matrix(known["tactics"]).mean(axis=0) >= 0.5

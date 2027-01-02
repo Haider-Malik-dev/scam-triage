@@ -31,6 +31,14 @@ def test_another_language_is_not_a_confident_answer(model):
     assert not verdict.confident
 
 
+@pytest.mark.parametrize("message", ["bank", "Bank!", "your bank", "bank https://example.com/a 12"])
+def test_one_or_two_words_are_not_enough_to_be_sure(model, message):
+    verdict = model.explain(message)
+    assert verdict.type == "banking"
+    assert verdict.too_short and not verdict.unfamiliar
+    assert not verdict.confident
+
+
 def test_links_do_not_make_another_language_look_familiar(model):
     verdict = model.explain("Paket: https://example.com/a oder https://example.com/b")
     assert verdict.unfamiliar

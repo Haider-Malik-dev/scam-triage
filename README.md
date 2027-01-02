@@ -40,7 +40,8 @@ every type the same, however rare it is.
   so read these figures as give or take a point.
 - **It knows when it is guessing.** On unseen campaigns it is confident about 75% of texts and right on
   90% of those. On the rest it is right 54% of the time, so it says "Not sure". Confident means what
-  it means in `check`: a chance of at least 60%, and enough words that it knows.
+  it means in `check`: a chance of at least 60%, at least three words that it knows, and not more
+  new words than known ones.
 - **Common tactics are found, rare ones are not.** F1 is 0.90 for posing as an authority, 0.89 for a
   deadline and 0.81 for a tempting offer, but 0.41 for distraction and close to zero for the two
   rarest. Overall it is 0.81, against 0.71 for always naming the two most common.
@@ -133,7 +134,9 @@ Everything runs on your computer. No message is sent anywhere.
   are, `check` begins with the advice to give it to nobody. That includes "I sent you my code by
   mistake, can you pass it on", which is how WhatsApp accounts are taken over.
 - **It says when it is unsure.** Under 60% it prints "Not sure", and it warns when most words are new
-  to it, which is what happens with a text that is not in English.
+  to it, which is what happens with a text that is not in English. It is never sure of one or two
+  words: "hi" alone used to be a wrong number with 99%. The unseen campaigns have 52 texts that
+  short where the chance was above 60%, and 41 of those were right.
 
 ## What it will not do
 

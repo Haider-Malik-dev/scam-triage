@@ -189,6 +189,8 @@ def check(
         typer.echo(
             "Most words are new to the model. It only reads English, so treat this as a guess."
         )
+    elif verdict.too_short:
+        typer.echo("Too few words to go by. Give the whole message if there is more of it.")
     label = "Resembles" if verdict.confident else "Not sure. Closest match"
     typer.echo(f"{label}: {verdict.type} ({verdict.probability:.0%})")
     if verdict.because:

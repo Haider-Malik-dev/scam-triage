@@ -49,6 +49,12 @@ def test_a_sign_in_code_is_to_be_kept_from_everyone(model, text, warned):
     assert ("Next: Do not give the code to anyone" in result.output) is warned
 
 
+def test_check_does_not_claim_to_know_a_single_word(model):
+    result = runner.invoke(app, ["check", "bank", "--model", str(model)])
+    assert result.output.startswith("Too few words to go by.")
+    assert "Not sure. Closest match: banking" in result.output
+
+
 def test_check_reads_stdin_and_writes_json(model):
     result = runner.invoke(
         app, ["check", "-", "--json", "--model", str(model)], input="Hi mum my phone broke"

@@ -51,5 +51,11 @@ def test_a_text_full_of_new_words_does_not_count_as_sure(frame, monkeypatch):
     assert (strict["share"], strict["too_few_known_words"]) == (0, 1)
 
 
+def test_a_text_of_a_few_words_does_not_count_as_sure(frame, monkeypatch):
+    monkeypatch.setattr("scamtriage.evaluate.ENOUGH_WORDS", 100)
+    strict = cross_validate(frame, "random")[1]["confident"]
+    assert (strict["share"], strict["too_few_known_words"]) == (0, 1)
+
+
 def test_templates_collapse_into_three_campaigns(frame):
     assert len(set(assign(frame["text"], similar=0.3))) == 3

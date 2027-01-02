@@ -22,6 +22,9 @@ CONFIDENT = 0.6
 # Share of a message's words the model has seen before. Under this it is probably not English.
 KNOWN_WORDS = 0.5
 
+# With fewer words than this that it knows, one word decides. "Hi" alone was a wrong number, 99%.
+ENOUGH_WORDS = 3
+
 KEYWORDS = {
     "banking": ("bank", "account", "card", "kyc", "paypal", "zelle", "sbi", "payment"),
     "delivery": ("parcel", "package", "delivery", "deliver", "usps", "courier", "shipping"),
@@ -75,10 +78,11 @@ class Verdict:
     tactics: list[str]
     because: list[str]
     unfamiliar: bool
+    too_short: bool
 
     @property
     def confident(self) -> bool:
-        return self.probability >= CONFIDENT and not self.unfamiliar
+        return self.probability >= CONFIDENT and not self.unfamiliar and not self.too_short
 
 
 class Triage:
@@ -135,17 +139,18 @@ class Triage:
                 chosen.append(name)
         return chosen
 
-    def known_share(self, texts: Sequence[str]) -> np.ndarray:
-        """Per cleaned text, the share of its words seen in training. Without words it is not a
-        number."""
+    def known_words(self, texts: Sequence[str]) -> tuple[np.ndarray, np.ndarray]:
+        """Per cleaned text, the share and the number of its words seen in training. Without words
+        the share is not a number."""
         words = self.features_.named_transformers["words"]
-        tokenize, shares = words.build_tokenizer(), []
+        tokenize, shares, counts = words.build_tokenizer(), [], []
         for text in texts:
             # A link or a phone number is not a word, so it cannot make a message look familiar.
             tokens = [w for w in tokenize(text) if not w.isdigit() and w not in PLACEHOLDERS]
             known = [token in words.vocabulary_ for token in tokens]
             shares.append(np.mean(known) if known else np.nan)
-        return np.array(shares)
+            counts.append(sum(known))
+        return np.array(shares), np.array(counts)
 
     def explain(self, message: str) -> Verdict:
         verdict = self.explain_all([message])[0]
@@ -158,7 +163,7 @@ class Triage:
         names = self.features_.named_transformers["words"].get_feature_names_out()
         verdicts: list[Verdict | None] = [None] * len(messages)
         texts = [clean(message) for message in messages]
-        shares = self.known_share(texts)
+        shares, counts = self.known_words(texts)
         known = {i: share for i, share in enumerate(shares) if not np.isnan(share)}
         if not known:
             return verdicts
@@ -173,6 +178,7 @@ class Triage:
                 tactics=[name for name, flag in zip(TACTICS, flags[row], strict=True) if flag],
                 because=self._reasons(matrix[[row], : len(names)], kind, names),
                 unfamiliar=bool(share < KNOWN_WORDS),
+                too_short=bool(counts[i] < ENOUGH_WORDS),
             )
         return verdicts
 

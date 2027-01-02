@@ -175,10 +175,10 @@
     },
     "confident": {
       "threshold": 0.6,
-      "too_few_known_words": 0.004369940540153272,
-      "share": 0.7530625402965828,
-      "accuracy": 0.899923896499239,
-      "accuracy_of_the_rest": 0.5387293298520452
+      "too_few_known_words": 0.010602478687585015,
+      "share": 0.749337345082026,
+      "accuracy": 0.9004780114722754,
+      "accuracy_of_the_rest": 0.5424406973420978
     },
     "tactics": {
       "micro_f1": 0.8144976961869173,
